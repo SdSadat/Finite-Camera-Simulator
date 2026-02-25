@@ -116,12 +116,12 @@ export class CameraRig extends THREE.Group {
     const ppOffsetX = ((intrinsics.cx / imageWidth) - 0.5) * planeW;
     const ppOffsetY = -((intrinsics.cy / imageHeight) - 0.5) * planeH;
 
-    // Image plane corners in camera space (camera looks down +Z in our convention)
+    // Image plane corners in camera space (camera looks along -Z, plane is in front)
     const corners = [
-      { x: -planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: focalDisplay },  // top-left
-      { x: planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: focalDisplay },   // top-right
-      { x: planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: focalDisplay },  // bottom-right
-      { x: -planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: focalDisplay }, // bottom-left
+      { x: -planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: -focalDisplay },  // top-left
+      { x: planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: -focalDisplay },   // top-right
+      { x: planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: -focalDisplay },  // bottom-right
+      { x: -planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: -focalDisplay }, // bottom-left
     ];
 
     // Transform corners to world space: worldPoint = R^T * camPoint + center

@@ -177,8 +177,9 @@ export function createParameterPanel(
 ): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'panel';
-  panel.style.top = '50px';
+  panel.style.bottom = '60px';
   panel.style.right = '12px';
+  panel.style.maxHeight = '50vh';
 
   const title = document.createElement('div');
   title.className = 'panel-title';

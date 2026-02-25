@@ -7,20 +7,22 @@ import { ImagePlaneMesh } from './rendering/image-plane-mesh';
 import { MatrixDisplay } from './ui/matrix-display';
 import { createParameterPanel } from './ui/slider-factory';
 import { createToggleBar } from './ui/toggle-bar';
+import { createToolbar } from './ui/toolbar';
+import { SceneInteraction } from './interaction/scene-interaction';
 import { store } from './state/store';
-import { buildProjectionMatrix } from './math/projection';
 
 /**
  * Main application orchestrator.
  * Wires the store to rendering and UI, manages the render loop.
  */
 export class App {
-  private splitViewport: SplitViewport;
-  readonly sceneManager: SceneManager;
-  private cameraRig: CameraRig;
-  private rayVisualizer: ProjectionRayVisualizer;
-  private imagePlaneMesh: ImagePlaneMesh;
-  private matrixDisplay: MatrixDisplay;
+  private splitViewport!: SplitViewport;
+  readonly sceneManager!: SceneManager;
+  private cameraRig!: CameraRig;
+  private rayVisualizer!: ProjectionRayVisualizer;
+  private imagePlaneMesh!: ImagePlaneMesh;
+  private matrixDisplay!: MatrixDisplay;
+  private sceneInteraction!: SceneInteraction;
   private unsubscribers: (() => void)[] = [];
 
   constructor(container: HTMLElement) {
@@ -61,18 +63,34 @@ export class App {
     const toggleBar = createToggleBar();
     viewportContainer.appendChild(toggleBar);
 
+    // Toolbar for object placement
+    const toolbar = createToolbar();
+    viewportContainer.appendChild(toolbar);
+
+    // Scene interaction (select, drag, place, backprojection, tooltip)
+    this.sceneInteraction = new SceneInteraction(
+      this.splitViewport,
+      this.sceneManager,
+      viewportContainer,
+      () => this.onCameraChanged(),
+    );
+
     // Info overlay
     const infoOverlay = document.createElement('div');
     infoOverlay.className = 'info-overlay';
     infoOverlay.innerHTML = `
+      <button class="info-close" aria-label="Close">&times;</button>
       <h3>Finite Camera</h3>
       <p>Interactive projective geometry sandbox. Drag sliders to adjust camera
       parameters. Orbit the 3D view with your mouse. Watch rays converge
       through the pinhole onto the image plane.</p>
       <p style="margin-top: 8px; font-size: 11px; color: var(--text-muted);">
-      Left: 3D world (orbit to explore) &bull; Right: Camera output
-      &bull; Image plane shows the projected texture in 3D</p>
+      <b>Left:</b> 3D world &mdash; click objects to select &amp; drag, use toolbar to place new ones<br>
+      <b>Right:</b> Camera output &mdash; click to cast backprojection rays (dbl-click to clear)</p>
     `;
+    infoOverlay.querySelector('.info-close')!.addEventListener('click', () => {
+      infoOverlay.remove();
+    });
     viewportContainer.appendChild(infoOverlay);
 
     // Subscribe to store changes
@@ -122,9 +140,8 @@ export class App {
     this.imagePlaneMesh.updateGeometry(intrinsics, extrinsics, imageWidth, imageHeight);
 
     // Update projection rays
-    const P = buildProjectionMatrix(intrinsics, extrinsics);
     const sceneObjects = this.getSceneMeshes();
-    this.rayVisualizer.update(sceneObjects, intrinsics, extrinsics, P, imageWidth, imageHeight);
+    this.rayVisualizer.update(sceneObjects, intrinsics, extrinsics, imageWidth, imageHeight);
 
     // Update matrix display
     this.matrixDisplay.update(intrinsics, extrinsics);
@@ -136,7 +153,7 @@ export class App {
   private getSceneMeshes(): THREE.Object3D[] {
     const meshes: THREE.Object3D[] = [];
     this.splitViewport.scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && obj.name.startsWith('default-')) {
+      if (obj instanceof THREE.Mesh && (obj.name.startsWith('default-') || obj.name.startsWith('user-'))) {
         meshes.push(obj);
       }
     });
@@ -161,6 +178,7 @@ export class App {
     for (const unsub of this.unsubscribers) {
       unsub();
     }
+    this.sceneInteraction.dispose();
     this.rayVisualizer.dispose();
     this.imagePlaneMesh.dispose();
     this.splitViewport.dispose();

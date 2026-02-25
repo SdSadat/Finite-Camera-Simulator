@@ -2,7 +2,7 @@ export { buildK, invertK } from './intrinsics';
 export { eulerToRotationMatrix, buildRt, getCameraCenter, getCameraAxes } from './extrinsics';
 export {
   buildProjectionMatrix,
-  projectPoint,
+  projectToScreen,
   backprojectRay,
   worldPointToImagePlane3D,
 } from './projection';

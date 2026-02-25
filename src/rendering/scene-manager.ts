@@ -97,6 +97,7 @@ export class SceneManager implements ISceneManager {
     if (this.objects.has(id)) {
       this.scene.remove(this.objects.get(id)!);
     }
+    obj.name = id;
     this.objects.set(id, obj);
     this.scene.add(obj);
   }

@@ -105,8 +105,8 @@ export class ImagePlaneMesh {
     const ppOffsetX = ((intrinsics.cx / imageWidth) - 0.5) * planeW;
     const ppOffsetY = -((intrinsics.cy / imageHeight) - 0.5) * planeH;
 
-    // Image plane center in camera space
-    const camCenter = { x: ppOffsetX, y: ppOffsetY, z: focalDisplay };
+    // Image plane center in camera space (in front of camera, along -Z)
+    const camCenter = { x: ppOffsetX, y: ppOffsetY, z: -focalDisplay };
 
     // Transform to world space using R^T (camera-to-world rotation)
     const worldCenter = {
@@ -127,12 +127,12 @@ export class ImagePlaneMesh {
     this.mesh.setRotationFromMatrix(rotMatrix);
     this.mesh.scale.set(planeW, planeH, 1);
 
-    // Update border corners
+    // Update border corners (in front of camera, along -Z)
     const corners = [
-      { x: -planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: focalDisplay },
-      { x: planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: focalDisplay },
-      { x: planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: focalDisplay },
-      { x: -planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: focalDisplay },
+      { x: -planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: -focalDisplay },
+      { x: planeW / 2 + ppOffsetX, y: planeH / 2 + ppOffsetY, z: -focalDisplay },
+      { x: planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: -focalDisplay },
+      { x: -planeW / 2 + ppOffsetX, y: -planeH / 2 + ppOffsetY, z: -focalDisplay },
     ];
 
     const worldCorners = corners.map((c) => ({

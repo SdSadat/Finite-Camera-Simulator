@@ -139,6 +139,10 @@ export class SplitViewport {
     this.virtualCamera.position.set(center.x, center.y, center.z);
   }
 
+  getSplitRatio(): number {
+    return this.splitRatio;
+  }
+
   setSplitRatio(ratio: number): void {
     this.splitRatio = Math.max(0.2, Math.min(0.8, ratio));
     this.resize();

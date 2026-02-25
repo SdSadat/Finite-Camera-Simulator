@@ -25,12 +25,17 @@ export interface AppState {
   showAnnotations: boolean;
   splitViewRatio: number;
 
+  // Interaction
+  interactionMode: 'select' | 'place-cube' | 'place-sphere' | 'place-point';
+
   // Actions
   setIntrinsicParam: (key: keyof CameraIntrinsics, value: number) => void;
   setExtrinsicParam: (key: keyof CameraExtrinsics, value: number) => void;
   setDistortionParam: (key: keyof DistortionParams, value: number) => void;
   addSceneObject: (obj: SceneObject) => void;
   removeSceneObject: (id: string) => void;
+  setSelectedObject: (id: string | null) => void;
+  setInteractionMode: (mode: AppState['interactionMode']) => void;
   setActiveModule: (moduleId: string) => void;
   setActiveStep: (stepIndex: number) => void;
   toggleHelper: (key: 'showMatrixOverlay' | 'showProjectionRays' | 'showImagePlane' | 'showAnnotations') => void;
@@ -69,6 +74,8 @@ export const store = createStore<AppState>()(
     showAnnotations: true,
     splitViewRatio: 0.55,
 
+    interactionMode: 'select' as const,
+
     setIntrinsicParam: (key, value) =>
       set((s) => ({ intrinsics: { ...s.intrinsics, [key]: value } })),
 
@@ -83,6 +90,12 @@ export const store = createStore<AppState>()(
 
     removeSceneObject: (id) =>
       set((s) => ({ sceneObjects: s.sceneObjects.filter((o) => o.id !== id) })),
+
+    setSelectedObject: (id) =>
+      set({ selectedObjectId: id }),
+
+    setInteractionMode: (mode) =>
+      set({ interactionMode: mode }),
 
     setActiveModule: (moduleId) =>
       set({ activeModuleId: moduleId, activeStepIndex: 0 }),

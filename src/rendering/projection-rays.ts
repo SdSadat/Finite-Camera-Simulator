@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { CameraIntrinsics, CameraExtrinsics, Mat3x4 } from '../types';
-import { projectPoint } from '../math/projection';
+import type { CameraIntrinsics, CameraExtrinsics } from '../types';
+import { projectToScreen } from '../math/projection';
 import { getCameraCenter, eulerToRotationMatrix } from '../math/extrinsics';
 
 interface RayTarget {
@@ -30,11 +30,9 @@ export class ProjectionRayVisualizer {
     sceneObjects: THREE.Object3D[],
     intrinsics: CameraIntrinsics,
     extrinsics: CameraExtrinsics,
-    P: Mat3x4,
     imageWidth: number,
     imageHeight: number,
   ): void {
-    // Clear old rays
     this.clear();
 
     const center = getCameraCenter(extrinsics);
@@ -59,43 +57,41 @@ export class ProjectionRayVisualizer {
       }
     }
 
-    // For each target, draw ray from world point through camera center to image plane
+    // Image plane dimensions in world units
     const focalDisplay = 1.0;
     const planeW = (imageWidth / intrinsics.fx) * focalDisplay;
     const planeH = (imageHeight / intrinsics.fy) * focalDisplay;
 
     for (const target of targets) {
-      const { point, depth } = projectPoint(P, {
+      // Use projectToScreen which matches Three.js rendering convention
+      const screen = projectToScreen(intrinsics, extrinsics, {
         x: target.worldPos.x,
         y: target.worldPos.y,
         z: target.worldPos.z,
-      });
+      }, imageWidth, imageHeight);
 
-      // Skip if behind camera
-      if (depth <= 0) continue;
+      // Skip if behind camera or outside image
+      if (!screen) continue;
 
-      // Check if within image bounds
-      if (point.u < 0 || point.u > imageWidth || point.v < 0 || point.v > imageHeight) continue;
+      // Map screen pixels to normalized image plane position
+      // [0, imageWidth] -> [-0.5, 0.5] scaled by planeW
+      // [0, imageHeight] -> [0.5, -0.5] scaled by planeH (flip Y for 3D up)
+      const nx = (screen.u / imageWidth - 0.5) * planeW;
+      const ny = -(screen.v / imageHeight - 0.5) * planeH;
 
-      // Compute image plane hit point in world coordinates
-      const nx = (point.u / imageWidth - 0.5) * planeW;
-      const ny = -(point.v / imageHeight - 0.5) * planeH;
-
-      // Image plane hit in world space
+      // Image plane hit in world space: center + R^T * [nx, ny, -focalDisplay]
       const hitWorld = new THREE.Vector3(
-        center.x + R[0] * nx + R[3] * ny + R[6] * focalDisplay,
-        center.y + R[1] * nx + R[4] * ny + R[7] * focalDisplay,
-        center.z + R[2] * nx + R[5] * ny + R[8] * focalDisplay,
+        center.x + R[0] * nx + R[3] * ny - R[6] * focalDisplay,
+        center.y + R[1] * nx + R[4] * ny - R[7] * focalDisplay,
+        center.z + R[2] * nx + R[5] * ny - R[8] * focalDisplay,
       );
 
-      // Ray from world point to camera center
+      // Line: world point -> camera center -> image plane hit
       const lineMat = new THREE.LineBasicMaterial({
         color: target.color,
         transparent: true,
         opacity: 0.6,
       });
-
-      // Line: world point -> camera center -> image plane hit
       const points = [target.worldPos, centerVec.clone(), hitWorld];
       const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
       const line = new THREE.Line(lineGeo, lineMat);
