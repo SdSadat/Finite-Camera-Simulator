@@ -88,8 +88,8 @@ Camera center in world coordinates: `C = -R^T * t`
 ### Install & Run
 
 ```bash
-git clone https://github.com/your-username/finite-camera.git
-cd finite-camera
+git clone https://github.com/SdSadat/Finite-Camera-Simulator.git
+cd Finite-Camera-Simulator
 npm install
 npm run dev
 ```
