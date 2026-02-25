@@ -94,6 +94,22 @@ html, body {
   overflow-y: auto;
 }
 
+.panel.panel-flex {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-flex .panel-title {
+  flex-shrink: 0;
+}
+
+.panel-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+}
+
 .panel-title {
   font-size: 12px;
   font-weight: 700;
@@ -103,6 +119,15 @@ html, body {
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border-color);
+}
+
+.panel-drag-handle {
+  cursor: grab;
+  user-select: none;
+}
+
+.panel-drag-handle:active {
+  cursor: grabbing;
 }
 
 /* Slider controls */

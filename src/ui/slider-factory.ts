@@ -161,6 +161,45 @@ export function createSlider(
   return container;
 }
 
+/**
+ * Makes a panel draggable by its title bar handle.
+ */
+function makeDraggable(panel: HTMLElement, handle: HTMLElement): void {
+  let startX = 0;
+  let startY = 0;
+  let startLeft = 0;
+  let startTop = 0;
+
+  const onPointerMove = (e: PointerEvent) => {
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    panel.style.left = `${startLeft + dx}px`;
+    panel.style.top = `${startTop + dy}px`;
+    // Clear right/bottom anchors so left/top take effect
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+  };
+
+  const onPointerUp = () => {
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerup', onPointerUp);
+  };
+
+  handle.addEventListener('pointerdown', (e: PointerEvent) => {
+    // Only drag from the title area, not from child elements like buttons
+    if (e.target !== handle) return;
+    e.preventDefault();
+    startX = e.clientX;
+    startY = e.clientY;
+    const rect = panel.getBoundingClientRect();
+    const parentRect = panel.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    startLeft = rect.left - parentRect.left;
+    startTop = rect.top - parentRect.top;
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerUp);
+  });
+}
+
 function formatValue(value: number, config: SliderConfig): string {
   const decimals = config.step < 1 ? 1 : 0;
   const formatted = value.toFixed(decimals);
@@ -176,15 +215,22 @@ export function createParameterPanel(
   onDragEnd?: ParamCallback,
 ): HTMLElement {
   const panel = document.createElement('div');
-  panel.className = 'panel';
+  panel.className = 'panel panel-flex';
   panel.style.bottom = '60px';
   panel.style.right = '12px';
   panel.style.maxHeight = '50vh';
 
   const title = document.createElement('div');
-  title.className = 'panel-title';
+  title.className = 'panel-title panel-drag-handle';
   title.textContent = 'Camera Parameters';
   panel.appendChild(title);
+
+  makeDraggable(panel, title);
+
+  // Scrollable content area below the fixed title
+  const scrollArea = document.createElement('div');
+  scrollArea.className = 'panel-scroll';
+  panel.appendChild(scrollArea);
 
   // Group sliders
   const groups: Record<string, SliderConfig[]> = {};
@@ -211,10 +257,10 @@ export function createParameterPanel(
     groupHeader.style.marginTop = '12px';
     groupHeader.style.marginBottom = '8px';
     groupHeader.textContent = groupLabels[group] || group;
-    panel.appendChild(groupHeader);
+    scrollArea.appendChild(groupHeader);
 
     for (const config of configs) {
-      panel.appendChild(createSlider(config, onDragStart, onDragEnd));
+      scrollArea.appendChild(createSlider(config, onDragStart, onDragEnd));
     }
   }
 
@@ -236,7 +282,7 @@ export function createParameterPanel(
   resetBtn.addEventListener('click', () => {
     store.getState().resetToDefaults();
   });
-  panel.appendChild(resetBtn);
+  scrollArea.appendChild(resetBtn);
 
   return panel;
 }
